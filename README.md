@@ -57,13 +57,14 @@ Output (ready to paste into a PR or issue):
 Don't have a build ID? `glb` (grab-latest-build) looks up the latest Hydra build for a nixpkgs attribute and generates the markdown directly.
 
 ```bash
-nix run github:MiniHarinn/hydra-banner#glb <attr> [attr]...
+nix run github:MiniHarinn/hydra-banner#glb -- [--platform <platform>] [--jobset <jobset>] <attr> [attr]...
 ```
 
 Example:
 
 ```bash
-nix run github:MiniHarinn/hydra-banner#glb hello ripgrep
+nix run github:MiniHarinn/hydra-banner#glb -- hello ripgrep
+nix run github:MiniHarinn/hydra-banner#glb -- --platform x86_64-linux hello
 ```
 
 Output (ready to paste into a PR or issue):

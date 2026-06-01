@@ -1,13 +1,36 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+PLATFORM=""
+JOBSET="nixpkgs/unstable"
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --platform)
+      PLATFORM="$2"
+      shift 2
+      ;;
+    --jobset)
+      JOBSET="$2"
+      shift 2
+      ;;
+    *)
+      break
+      ;;
+  esac
+done
+
 if [[ $# -eq 0 ]]; then
-  echo "Usage: glb <attr> [attr]..." >&2
+  echo "Usage: glb [--platform <platform>] [--jobset <jobset>] <attr> [attr]..." >&2
   exit 1
 fi
 
 for ATTR in "$@"; do
-  JSON=$(hydra-check --json "$ATTR" --jobset "nixpkgs/unstable") || true
+  HYDRA_ARGS=(--json "$ATTR" --jobset "$JOBSET")
+  if [[ -n "$PLATFORM" ]]; then
+    HYDRA_ARGS+=(--arch "$PLATFORM")
+  fi
+  JSON=$(hydra-check "${HYDRA_ARGS[@]}") || true
   BUILD_ID=$(printf '%s' "$JSON" | jq -r 'to_entries[0].value[0].build_id // empty')
 
   if [[ -z "$BUILD_ID" ]]; then
