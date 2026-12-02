@@ -1,14 +1,15 @@
+use askama::Template;
 use axum::{
     extract::{Path, State},
-    http::{header, StatusCode},
+    http::{StatusCode, header},
     response::{IntoResponse, Redirect, Response},
 };
 use tracing::error;
 
 use crate::{
-    hydra::{fetch_build, HydraError},
-    render::{render_error_svg, render_svg},
     AppState,
+    hydra::{HydraError, fetch_build},
+    render::{render_error_svg, render_svg},
 };
 
 pub async fn health() -> StatusCode {
@@ -19,13 +20,19 @@ pub async fn home() -> Redirect {
     Redirect::permanent("https://github.com/MiniHarinn/hydra-banner")
 }
 
-fn svg(status: StatusCode, body: impl IntoResponse) -> Response {
-    (
-        status,
-        [(header::CONTENT_TYPE, "image/svg+xml; charset=utf-8")],
-        body,
-    )
-        .into_response()
+fn svg(status: StatusCode, template: impl Template) -> Response {
+    match template.render() {
+        Ok(body) => (
+            status,
+            [(header::CONTENT_TYPE, "image/svg+xml; charset=utf-8")],
+            body,
+        )
+            .into_response(),
+        Err(err) => {
+            error!("failed to render banner: {:?}", err);
+            StatusCode::INTERNAL_SERVER_ERROR.into_response()
+        }
+    }
 }
 
 pub async fn build_banner(State(state): State<AppState>, Path(raw): Path<String>) -> Response {

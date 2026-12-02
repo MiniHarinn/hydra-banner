@@ -1,6 +1,6 @@
 use std::{env, net::SocketAddr};
 
-use axum::{routing::get, Router};
+use axum::{Router, routing::get};
 use reqwest::Client;
 use tower_http::trace::TraceLayer;
 use tracing::info;
@@ -58,7 +58,7 @@ async fn main() {
     let app = Router::new()
         .route("/", get(handlers::home))
         .route("/health", get(handlers::health))
-        .route("/build/:id", get(handlers::build_banner))
+        .route("/build/{id}", get(handlers::build_banner))
         .with_state(state)
         .layer(TraceLayer::new_for_http());
 

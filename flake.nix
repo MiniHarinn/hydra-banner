@@ -26,6 +26,8 @@
             version = "0";
             src = ./.;
             cargoLock.lockFile = ./Cargo.lock;
+            nativeBuildInputs = [ pkgs.pkg-config ];
+            buildInputs = [ pkgs.aws-lc ];
           };
           getmd = pkgs.stdenvNoCC.mkDerivation {
             name = "getmd";
@@ -41,7 +43,7 @@
           docker = pkgs.dockerTools.buildImage {
             name = "ghcr.io/miniharinn/hydra-banner";
             tag = "latest";
-            copyToRoot = [ self.packages.${system}.default ];
+            copyToRoot = [ self.packages.${system}.default pkgs.dockerTools.caCertificates ];
             config = {
               Cmd = [ "${self.packages.${system}.default}/bin/hydra-banner" ];
               Env = [ "PORT=3000" ];

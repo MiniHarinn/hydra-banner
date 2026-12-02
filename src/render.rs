@@ -100,4 +100,3 @@ fn headline_font_size(s: &str) -> u32 {
     let ideal = 1140.0 / (s.len() as f64 * 0.50);
     (ideal.floor() as u32).clamp(20, 46)
 }
-
