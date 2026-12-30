@@ -10,30 +10,30 @@
   outputs = { self, nixpkgs, rust-overlay }:
     let
       systems = [ "x86_64-linux" "aarch64-linux" ];
-      forAllSystems = f: nixpkgs.lib.genAttrs systems f;
+      forAllSystems = f: nixpkgs.lib.genAttrs systems (system:
+        f (import nixpkgs {
+          inherit system;
+          overlays = [ rust-overlay.overlays.default ];
+        }));
+      cargoToml = builtins.fromTOML (builtins.readFile ./Cargo.toml);
     in {
-      packages = forAllSystems (system:
+      packages = forAllSystems (pkgs:
         let
-          pkgs = import nixpkgs {
-            inherit system;
-            overlays = [ rust-overlay.overlays.default ];
-          };
           toolchain = pkgs.rust-bin.stable.latest.default;
           rustPlatform = pkgs.makeRustPlatform { cargo = toolchain; rustc = toolchain; };
-        in {
-          default = rustPlatform.buildRustPackage {
-            pname = "hydra-banner";
-            version = "0";
+          hydra-banner = rustPlatform.buildRustPackage {
+            pname = cargoToml.package.name;
+            inherit (cargoToml.package) version;
             src = ./.;
             cargoLock.lockFile = ./Cargo.lock;
             nativeBuildInputs = [ pkgs.pkg-config ];
             buildInputs = [ pkgs.aws-lc ];
           };
-          getmd = pkgs.stdenvNoCC.mkDerivation {
+        in {
+          default = hydra-banner;
+          getmd = pkgs.writeShellApplication {
             name = "getmd";
-            src = ./scripts/getmd;
-            dontUnpack = true;
-            installPhase = "install -D $src $out/bin/getmd";
+            text = builtins.readFile ./scripts/getmd;
           };
           glb = pkgs.writeShellApplication {
             name = "glb";
@@ -43,9 +43,9 @@
           docker = pkgs.dockerTools.buildImage {
             name = "ghcr.io/miniharinn/hydra-banner";
             tag = "latest";
-            copyToRoot = [ self.packages.${system}.default pkgs.dockerTools.caCertificates ];
+            copyToRoot = [ hydra-banner pkgs.dockerTools.caCertificates ];
             config = {
-              Cmd = [ "${self.packages.${system}.default}/bin/hydra-banner" ];
+              Cmd = [ "${hydra-banner}/bin/hydra-banner" ];
               Env = [ "PORT=3000" ];
               ExposedPorts."3000/tcp" = { };
             };
@@ -53,20 +53,19 @@
         }
       );
 
-      apps = forAllSystems (system:
-        let pkg = name: { type = "app"; program = "${self.packages.${system}.${name}}/bin/${name}"; };
+      apps = forAllSystems (pkgs:
+        let pkg = name: {
+          type = "app";
+          program = "${self.packages.${pkgs.stdenv.hostPlatform.system}.${name}}/bin/${name}";
+        };
         in {
           getmd = pkg "getmd";
           glb = pkg "glb";
         }
       );
 
-      devShells = forAllSystems (system:
+      devShells = forAllSystems (pkgs:
         let
-          pkgs = import nixpkgs {
-            inherit system;
-            overlays = [ rust-overlay.overlays.default ];
-          };
           toolchain = pkgs.rust-bin.stable.latest.default.override {
             extensions = [ "rust-src" "rust-analyzer" "clippy" "rustfmt" ];
           };

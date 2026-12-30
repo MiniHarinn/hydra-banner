@@ -5,7 +5,6 @@ use reqwest::Client;
 use tower_http::trace::TraceLayer;
 use tracing::info;
 
-mod format;
 mod handlers;
 mod hydra;
 mod render;

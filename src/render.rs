@@ -1,14 +1,20 @@
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use askama::Template;
+use chrono::DateTime;
 
 use crate::{
-    format::format_timestamp,
     hydra::{HydraBuild, HydraError},
     status::{icon_svg, status_info},
 };
 
 const DASH: &str = "—";
+
+fn format_timestamp(ts: i64) -> String {
+    DateTime::from_timestamp(ts, 0)
+        .map(|dt| dt.format("%Y-%m-%d %H:%M:%S UTC").to_string())
+        .unwrap_or_else(|| ts.to_string())
+}
 
 fn ts_or_dash(ts: Option<i64>) -> String {
     ts.map(format_timestamp).unwrap_or_else(|| DASH.into())

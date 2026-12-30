@@ -29,7 +29,7 @@ fn svg(status: StatusCode, template: impl Template) -> Response {
         )
             .into_response(),
         Err(err) => {
-            error!("failed to render banner: {:?}", err);
+            error!("failed to render banner: {err}");
             StatusCode::INTERNAL_SERVER_ERROR.into_response()
         }
     }
